@@ -1,126 +1,197 @@
-"""Hopfield Dream Machine: a network of 144 neurons remembers pixel-art from a noisy mess.
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hopfield Dream Machine</title>
+<style>
+  :root { --bg:#161b22; --panel:#0d1117; --on:#ff7eb6; --text:#e6edf3; --muted:#9aa4b2; --line:#30363d; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--text);
+         font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; }
+  main { max-width:860px; margin:0 auto; padding:32px 16px 56px; }
+  h1 { margin:0 0 6px; font-size:clamp(1.7rem,5vw,2.4rem); letter-spacing:-.02em; }
+  h1 span { color:var(--on); }
+  .lead { color:var(--muted); margin:0 0 24px; max-width:62ch; }
+  .tiles { display:grid; grid-template-columns:repeat(3,1fr); gap:14px; background:var(--panel);
+           padding:14px; border-radius:12px; border:1px solid var(--line); }
+  .tile { text-align:center; min-width:0; }
+  canvas { width:100%; aspect-ratio:1; display:block; cursor:pointer; border-radius:4px; touch-action:manipulation; }
+  .tile b { display:block; margin-top:8px; }
+  .tile small { color:var(--muted); font-size:.82rem; }
+  .controls { display:flex; flex-wrap:wrap; gap:14px 22px; align-items:center; margin:22px 0 8px; }
+  .group { display:flex; flex-wrap:wrap; gap:8px; }
+  button { font:inherit; font-weight:600; cursor:pointer; border-radius:8px; padding:9px 16px;
+           border:1px solid var(--line); background:transparent; color:var(--text); }
+  button:hover { border-color:var(--on); }
+  button.primary { background:var(--on); border-color:var(--on); color:#1a0b13; }
+  button.primary:hover { filter:brightness(1.08); }
+  button:focus-visible, input:focus-visible { outline:2px solid var(--on); outline-offset:2px; }
+  label { display:flex; align-items:center; gap:10px; color:var(--muted); font-size:.95rem; }
+  label output { color:var(--text); min-width:3.2em; font-variant-numeric:tabular-nums; }
+  input[type=range] { accent-color:var(--on); width:150px; }
+  .hint { color:var(--muted); font-size:.9rem; margin:6px 0 0; }
+  h2 { font-size:1.15rem; margin:34px 0 8px; }
+  ul { padding-left:1.2em; color:var(--muted); }
+  li { margin:4px 0; }
+  p.note { color:var(--muted); max-width:66ch; }
+  code { background:var(--panel); padding:1px 6px; border-radius:4px; color:var(--text); }
+  @media (max-width:520px) { .tiles { gap:8px; padding:8px; } .tile small { font-size:.72rem; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>Hopfield <span>Dream Machine</span></h1>
+  <p class="lead">A network of 144 artificial neurons stores three pixel-art memories: a heart, a smiley and a star. Scramble the pixels and watch the network "remember" the original, one neuron update at a time.</p>
 
-Run:  python dream.py   ->  assets/dream.gif
-"""
-import os
-import numpy as np
-from PIL import Image
+  <div class="tiles" id="tiles"></div>
 
-HEART = [
-    "............",
-    "..###..###..",
-    ".#####.#####",
-    "############",
-    "############",
-    "############",
-    ".##########.",
-    "..########..",
-    "...######...",
-    "....####....",
-    ".....##.....",
-    "............",
-]
-SMILE = [
-    "...######...",
-    ".##########.",
-    "############",
-    "###..##..###",
-    "###..##..###",
-    "############",
-    "############",
-    "##.######.##",
-    "###.####.###",
-    "####....####",
-    ".##########.",
-    "...######...",
-]
-STAR = [
-    "............",
-    ".....##.....",
-    ".....##.....",
-    "....####....",
-    "############",
-    ".##########.",
-    "..########..",
-    "..########..",
-    ".####..####.",
-    ".###....###.",
-    "##........##",
-    "............",
-]
+  <div class="controls">
+    <div class="group">
+      <button class="primary" id="go">Scramble &amp; recall</button>
+      <button id="scr">Scramble only</button>
+      <button id="rec">Recall</button>
+      <button id="rst">Reset</button>
+    </div>
+    <label for="noise">Noise <input type="range" id="noise" min="0" max="60" value="30"><output id="noiseOut">30%</output></label>
+    <label for="speed">Speed <input type="range" id="speed" min="1" max="12" value="3"></label>
+  </div>
+  <p class="hint">Tip: click any pixel in a tile to flip it yourself, then press Recall.</p>
 
-SIDE = 12
-N = SIDE * SIDE
-BG = np.array([22, 27, 34], dtype=np.uint8)
-ON = np.array([255, 126, 182], dtype=np.uint8)
-GRID = np.array([13, 17, 23], dtype=np.uint8)
+  <h2>Play with it</h2>
+  <ul>
+    <li>Raise the noise from 30% toward 50% and see where recall breaks.</li>
+    <li>Flip pixels by hand to damage one memory, then press <b>Recall</b>.</li>
+    <li>Past 50% noise the network can fall into the opposite picture. The status line under each tile counts how many pixels match the stored memory.</li>
+  </ul>
 
+  <h2>Neuroscience notes</h2>
+  <p class="note">Memories live in the weights. Hebbian learning ("neurons that fire together wire together") sets each weight, and recall is the network sliding downhill into the nearest stored pattern, an attractor. It is a classic toy model of associative memory (Hopfield, 1982).</p>
+  <p class="note">A network this size can hold roughly 0.14 &times; 144 &asymp; 20 random patterns before memories start to blur together. Only three are stored here.</p>
+</main>
 
-def to_vec(art):
-    return np.array([1 if ch == "#" else -1 for row in art for ch in row])
+<script>
+const SIDE = 12, N = SIDE * SIDE, CELL = 20, SWEEPS = 6;
+const COLOR_ON = "#ff7eb6", COLOR_OFF = "#161b22", COLOR_GRID = "#0d1117";
 
+const ART = {
+  Heart: [
+    "............", "..###..###..", ".#####.#####", "############", "############", "############",
+    ".##########.", "..########..", "...######...", "....####....", ".....##.....", "............"],
+  Smiley: [
+    "...######...", ".##########.", "############", "###..##..###", "###..##..###", "############",
+    "############", "##.######.##", "###.####.###", "####....####", ".##########.", "...######..."],
+  Star: [
+    "............", ".....##.....", ".....##.....", "....####....", "############", ".##########.",
+    "..########..", "..########..", ".####..####.", ".###....###.", "##........##", "............"]
+};
+const names = Object.keys(ART);
+const patterns = names.map(n => ART[n].flatMap(row => [...row].map(c => (c === "#" ? 1 : -1))));
 
-def train(patterns):
-    """Hebbian learning: neurons that fire together wire together."""
-    W = sum(np.outer(p, p) for p in patterns) / N
-    np.fill_diagonal(W, 0)
-    return W
+// Hebbian learning: neurons that fire together wire together.
+const W = new Float32Array(N * N);
+for (const p of patterns)
+  for (let i = 0; i < N; i++)
+    for (let j = 0; j < N; j++) W[i * N + j] += (p[i] * p[j]) / N;
+for (let i = 0; i < N; i++) W[i * N + i] = 0;
 
+let states = patterns.map(p => Int8Array.from(p));
+let raf = 0;
 
-def render(states, scale=14, gap=14):
-    tiles = []
-    for s in states:
-        img = np.where((s > 0).reshape(SIDE, SIDE, 1), ON, BG).astype(np.uint8)
-        img = np.kron(img, np.ones((scale, scale, 1), dtype=np.uint8))
-        img[::scale, :] = GRID
-        img[:, ::scale] = GRID
-        tiles.append(img)
-    spacer = np.full((SIDE * scale, gap, 3), 13, dtype=np.uint8)
-    row = []
-    for i, t in enumerate(tiles):
-        if i:
-            row.append(spacer)
-        row.append(t)
-    body = np.concatenate(row, axis=1)
-    pad = np.full((gap, body.shape[1], 3), 13, dtype=np.uint8)
-    return Image.fromarray(np.concatenate([pad, body, pad], axis=0))
+const $ = id => document.getElementById(id);
+const tilesEl = $("tiles");
+const canvases = [], statusEls = [];
+names.forEach((name, t) => {
+  const wrap = document.createElement("div");
+  wrap.className = "tile";
+  const c = document.createElement("canvas");
+  c.width = c.height = SIDE * CELL;
+  c.setAttribute("aria-label", name + " memory");
+  c.addEventListener("pointerdown", e => {
+    const r = c.getBoundingClientRect();
+    const x = Math.floor(((e.clientX - r.left) / r.width) * SIDE);
+    const y = Math.floor(((e.clientY - r.top) / r.height) * SIDE);
+    if (x < 0 || y < 0 || x >= SIDE || y >= SIDE) return;
+    states[t][y * SIDE + x] *= -1;
+    renderAll();
+  });
+  const label = document.createElement("b");
+  label.textContent = name;
+  const status = document.createElement("small");
+  wrap.append(c, label, status);
+  tilesEl.append(wrap);
+  canvases.push(c);
+  statusEls.push(status);
+});
 
+function renderAll() {
+  states.forEach((s, t) => {
+    const ctx = canvases[t].getContext("2d");
+    ctx.fillStyle = COLOR_GRID;
+    ctx.fillRect(0, 0, SIDE * CELL, SIDE * CELL);
+    for (let i = 0; i < N; i++) {
+      ctx.fillStyle = s[i] > 0 ? COLOR_ON : COLOR_OFF;
+      ctx.fillRect((i % SIDE) * CELL + 1, Math.floor(i / SIDE) * CELL + 1, CELL - 1, CELL - 1);
+    }
+    let match = 0;
+    for (let i = 0; i < N; i++) if (s[i] === patterns[t][i]) match++;
+    statusEls[t].textContent = match + "/" + N + " pixels match" + (match <= N * 0.1 ? " (inverted)" : "");
+  });
+}
 
-def main():
-    os.makedirs("assets", exist_ok=True)
-    rng = np.random.default_rng(7)
-    patterns = [to_vec(HEART), to_vec(SMILE), to_vec(STAR)]
-    W = train(patterns)
+function shuffle(n) {
+  const a = Array.from({ length: n }, (_, i) => i);
+  for (let i = n - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
 
-    # Corrupt each memory by flipping 30% of its pixels.
-    states = []
-    for p in patterns:
-        s = p.copy()
-        flip = rng.choice(N, size=int(0.30 * N), replace=False)
-        s[flip] *= -1
-        states.append(s)
+function stop() { cancelAnimationFrame(raf); }
 
-    frames = [render(states)] * 8
-    sweeps, record_every = 6, 12
-    count = 0
-    for _ in range(sweeps):
-        orders = [rng.permutation(N) for _ in states]
-        for k in range(N):
-            for s, order in zip(states, orders):
-                i = order[k]
-                h = W[i] @ s
-                if h != 0:
-                    s[i] = 1 if h > 0 else -1
-            count += 1
-            if count % record_every == 0:
-                frames.append(render(states))
-    frames += [render(states)] * 20
+function scramble() {
+  stop();
+  const flips = Math.round((Number($("noise").value) / 100) * N);
+  states = patterns.map(p => {
+    const s = Int8Array.from(p);
+    shuffle(N).slice(0, flips).forEach(i => { s[i] *= -1; });
+    return s;
+  });
+  renderAll();
+}
 
-    frames[0].save("assets/dream.gif", save_all=True, append_images=frames[1:], duration=90, loop=0)
-    for name, p, s in zip(("heart", "smiley", "star"), patterns, states):
-        print(f"{name}: {int((p == s).sum())}/{N} pixels recalled")
-    print("saved assets/dream.gif")
+function recall() {
+  stop();
+  const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const perFrame = reduce ? N : Number($("speed").value);
+  let orders = states.map(() => shuffle(N));
+  let sweep = 0, k = 0;
+  function frame() {
+    for (let n = 0; n < perFrame; n++) {
+      if (sweep >= SWEEPS) { renderAll(); return; }
+      states.forEach((s, t) => {
+        const i = orders[t][k];
+        let h = 0;
+        for (let j = 0; j < N; j++) h += W[i * N + j] * s[j];
+        if (h !== 0) s[i] = h > 0 ? 1 : -1;
+      });
+      if (++k === N) { k = 0; sweep++; orders = states.map(() => shuffle(N)); }
+    }
+    renderAll();
+    raf = requestAnimationFrame(frame);
+  }
+  raf = requestAnimationFrame(frame);
+}
 
+$("go").onclick = () => { scramble(); recall(); };
+$("scr").onclick = scramble;
+$("rec").onclick = recall;
+$("rst").onclick = () => { stop(); states = patterns.map(p => Int8Array.from(p)); renderAll(); };
+$("noise").oninput = e => { $("noiseOut").textContent = e.target.value + "%"; };
 
-if __name__ == "__main__":
-    main()
+scramble();
+setTimeout(recall, 700);
+</script>
+</body>
+</html>
