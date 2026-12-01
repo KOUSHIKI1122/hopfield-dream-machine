@@ -7,8 +7,7 @@ A network of 144 artificial neurons stores three pixel-art memories (a heart, a 
 ## Run it
 [**Try it live →**](https://koushiki1122.github.io/hopfield-dream-machine/)
     
-    pip install numpy pillow
-    python dream.py
+
 
 ## Play with it
 
